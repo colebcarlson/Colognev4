@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Cologne Picker</title>
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background: #111;
+  color: #f5f5f5;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+  transition: background 0.6s ease;
+}
+
+.card {
+  background: rgba(0,0,0,0.6);
+  padding: 25px;
+  border-radius: 14px;
+  width: 360px;
+  backdrop-filter: blur(8px);
+}
+
+h1 {
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+label {
+  display: block;
+  margin-top: 14px;
+}
+
+input[type="range"], select {
+  width: 100%;
+}
+
+.value {
+  float: right;
+  opacity: 0.7;
+}
+
+.output {
+  margin-top: 22px;
+  padding: 14px;
+  background: rgba(0,0,0,0.7);
+  border-radius: 10px;
+  text-align: center;
+  font-size: 1.1rem;
+}
+
+/* Toggle */
+.switch {
+  position: relative;
+  display: inline-block;
+  width: 52px;
+  height: 28px;
+  float: right;
+}
+
+.switch input { display:none; }
+
+.slider {
+  position: absolute;
+  inset: 0;
+  background: #444;
+  border-radius: 28px;
+  transition: 0.3s;
+}
+
+.slider:before {
+  content: "";
+  position: absolute;
+  height: 22px;
+  width: 22px;
+  left: 3px;
+  bottom: 3px;
+  background: white;
+  border-radius: 50%;
+  transition: 0.3s;
+}
+
+input:checked + .slider {
+  background: #2ecc71;
+}
+
+input:checked + .slider:before {
+  transform: translateX(24px);
+}
+</style>
+</head>
+<body>
+
+<div class="card">
+  <h1>Cologne Picker</h1>
+
+  <label>
+    Temperature
+    <span class="value" id="tempVal"></span>
+    <input type="range" min="20" max="100" value="70" id="temp">
+  </label>
+
+  <label>
+    Start Time
+    <span class="value" id="startVal"></span>
+    <input type="range" min="7" max="22" value="14" id="start">
+  </label>
+
+  <label>
+    End Time
+    <span class="value" id="endVal"></span>
+    <input type="range" min="7" max="22" value="18" id="end">
+  </label>
+
+  <label>
+    Formality
+    <span class="value" id="formVal"></span>
+    <input type="range" min="0" max="100" value="50" id="formality">
+  </label>
+
+  <label>
+    Crowd Density
+    <select id="crowd">
+      <option value="solo">Solo (1)</option>
+      <option value="small">Small group (2–5)</option>
+      <option value="medium">Medium group (6–15)</option>
+      <option value="large">Crowd (16+)</option>
+    </select>
+  </label>
+
+  <label>
+    Season
+    <select id="season">
+      <option>Spring</option>
+      <option selected>Summer</option>
+      <option>Fall</option>
+      <option>Winter</option>
+    </select>
+  </label>
+
+  <label>
+    Environment: <span class="value" id="envLabel">Indoor</span>
+    <span class="switch">
+      <input type="checkbox" id="environment">
+      <span class="slider"></span>
+    </span>
+  </label>
+
+  <div class="output" id="result">Recommended: —</div>
+</div>
+
+<script>
+const vibeColors = {
+  fresh: "#1e6fa8",
+  clean: "#4b4b4b",
+  sweet: "#6a3fa0",
+  warm: "#a86f2d",
+  dark: "#5a1e1e"
+};
+
+const colognes = [
+  { name:"Perry Ellis Pure Blue", temp:[70,95], time:[7,16], form:[10,40], vibe:"fresh" },
+  { name:"D&G Light Blue", temp:[75,95], time:[7,19], form:[20,45], vibe:"fresh" },
+  { name:"Rasasi Hawas", temp:[70,90], time:[7,19], form:[30,60], vibe:"fresh" },
+  { name:"Versace Eros", temp:[60,80], time:[16,20], form:[40,65], vibe:"sweet" },
+  { name:"Prada Luna Rossa Carbon", temp:[55,75], time:[7,20], form:[40,70], vibe:"clean" },
+  { name:"Valentino Uomo Born in Roma", temp:[60,80], time:[16,20], form:[45,75], vibe:"clean" },
+  { name:"Club de Nuit Intense", temp:[50,75], time:[7,19], form:[50,80], vibe:"fresh" },
+  { name:"Polo Red", temp:[45,70], time:[7,19], form:[35,60], vibe:"warm" },
+  { name:"Guerlain L’Homme Idéal", temp:[45,65], time:[17,21], form:[55,85], vibe:"sweet" },
+  { name:"Burberry London", temp:[35,55], time:[7,19], form:[50,80], vibe:"warm" },
+  { name:"Bentley Intense", temp:[30,55], time:[19,22], form:[65,90], vibe:"dark" },
+  { name:"SWY Intensely", temp:[40,65], time:[17,22], form:[50,80], vibe:"sweet" },
+  { name:"Afnan 9PM", temp:[45,70], time:[20,22], form:[40,65], vibe:"sweet" },
+  { name:"JPG Elixir", temp:[40,65], time:[20,22], form:[60,90], vibe:"dark" },
+  { name:"Spicebomb Night Vision", temp:[35,60], time:[18,22], form:[55,85], vibe:"dark" },
+  { name:"Azzaro TMW EDP", temp:[40,65], time:[19,22], form:[65,90], vibe:"dark" }
+];
+
+function score(val,min,max){
+  if(val>=min && val<=max) return 1;
+  return Math.max(0,1-Math.min(Math.abs(val-min),Math.abs(val-max))/20);
+}
+
+function pick(){
+  const t=+temp.value,s=+start.value,e=+end.value,f=+formality.value;
+  tempVal.textContent=t+"°F";
+  startVal.textContent=s+":00";
+  endVal.textContent=e+":00";
+  formVal.textContent=f+"%";
+
+  envLabel.textContent=environment.checked?"Outdoor":"Indoor";
+
+  let best={score:-1};
+
+  colognes.forEach(c=>{
+    let sc=score(t,...c.temp)*2+score(s,...c.time)+score(e,...c.time)+score(f,...c.form)*1.5;
+
+    if(crowd.value==="large" && c.vibe!=="fresh") sc-=0.4;
+    if(crowd.value==="solo" && c.vibe==="dark") sc-=0.3;
+
+    if(season.value==="Summer" && c.vibe==="dark") sc-=0.6;
+    if(season.value==="Winter" && c.vibe==="fresh") sc-=0.5;
+
+    if(sc>best.score) best={...c,score:sc};
+  });
+
+  result.textContent="Recommended: "+best.name;
+  document.body.style.background=vibeColors[best.vibe];
+}
+
+[temp,start,end,formality,environment,crowd,season].forEach(el=>el.oninput=pick);
+pick();
+</script>
+
+</body>
+</html>
